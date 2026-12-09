@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Accessibility: all interactive controls of the chat card (header buttons,
+  thread list entries, input field, send button, mode, camera and photo
+  buttons) now have a touch target of at least 44x44 CSS px. Before, several
+  buttons were only 32-36 px tall and the photo button was about 36 px wide.
+- Accessibility: the message input now has an explicit `aria-label`
+  ("Nachricht", or "Was soll zu sehen sein" in image mode) instead of relying
+  on the placeholder alone.
+
 ## [1.1.0] – 2026-12-09
 
 ### Changed

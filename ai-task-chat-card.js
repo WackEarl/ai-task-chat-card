@@ -413,7 +413,7 @@ class AiTaskChatCard extends HTMLElement {
           border: 0;
           border-radius: 10px;
           padding: 6px 10px;
-          min-height: 32px;
+          min-height: 44px;
           min-width: 0;
           max-width: 100%;
           font-size: 13px;
@@ -432,7 +432,7 @@ class AiTaskChatCard extends HTMLElement {
           border: 0;
           color: var(--primary-text-color);
           opacity: 0.85;
-          min-height: 32px;
+          min-height: 44px;
           padding: 4px 8px;
           font-size: 13px;
           font-weight: 500;
@@ -441,7 +441,7 @@ class AiTaskChatCard extends HTMLElement {
         #threadlist { display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow: auto; margin: 8px 10px 0; padding: 4px; border-radius: 12px; background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
         #threadlist[hidden] { display: none; }
         #stop { opacity: 1; color: var(--error-color, #ef5350); }
-        #threadlist button { background: transparent; border: 0; border-radius: 8px; text-align: left; min-height: 36px; }
+        #threadlist button { background: transparent; border: 0; border-radius: 8px; text-align: left; min-height: 44px; }
         .trow { display: flex; gap: 4px; align-items: center; }
         .trow .pick { flex: 1; text-align: left; background: transparent; }
         .msgs, .bubble, .empty {
@@ -478,7 +478,8 @@ class AiTaskChatCard extends HTMLElement {
           border: 0;
           border-radius: 12px;
           padding: 8px 10px;
-          min-height: 36px;
+          min-height: 44px;
+          min-width: 44px;
           background: transparent;
           color: var(--primary-text-color);
           font: inherit;
@@ -495,7 +496,7 @@ class AiTaskChatCard extends HTMLElement {
         .dockbar label.filebtn {
           background: transparent;
           padding: 8px 6px;
-          min-height: 36px;
+          min-height: 44px;
           font-size: 13px;
           font-weight: 500;
           opacity: 0.72;
@@ -513,8 +514,7 @@ class AiTaskChatCard extends HTMLElement {
           border: 0;
           border-radius: 12px;
           padding: 0 12px;
-          min-height: 36px;
-          height: 36px;
+          min-height: 44px;
           background: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
           color: var(--primary-text-color);
           font: inherit;
@@ -543,7 +543,7 @@ class AiTaskChatCard extends HTMLElement {
         <footer>
           <div class="dock">
             <div class="field">
-              <input type="text" id="q" placeholder="Nachricht…" autocomplete="off">
+              <input type="text" id="q" placeholder="Nachricht…" aria-label="Nachricht" autocomplete="off">
               <button type="button" id="send" class="primary">Senden</button>
             </div>
             <div class="dockbar">
@@ -662,6 +662,7 @@ class AiTaskChatCard extends HTMLElement {
     });
     if (this._input) this._input.disabled = locked;
     if (this._input) this._input.placeholder = this._compose === "bild" ? "Was soll zu sehen sein…" : "Nachricht…";
+    if (this._input) this._input.setAttribute("aria-label", this._compose === "bild" ? "Was soll zu sehen sein" : "Nachricht");
     const send = this.shadowRoot.getElementById("send");
     if (send) send.textContent = this._compose === "bild" ? "Erzeugen" : "Senden";
     const chatMode = this.shadowRoot.getElementById("mode-chat");
