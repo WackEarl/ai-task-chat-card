@@ -4,6 +4,8 @@ A dashboard card for Home Assistant with chat, image generation and
 camera/photo input. Everything runs through Home Assistant's AI entities
 (`assist_pipeline` and `ai_task`); the card does not hold an API key.
 
+![AI Task Chat Card: chat with user and assistant messages](docs/example.png)
+
 The chat history is stored in Home Assistant (`frontend/set_user_data`), not in
 the browser.
 
