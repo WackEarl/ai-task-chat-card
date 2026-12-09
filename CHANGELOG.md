@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.1] – 2026-12-09
 
 ### Fixed
 - Accessibility: all interactive controls of the chat card (header buttons,
