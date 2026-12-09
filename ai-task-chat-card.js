@@ -66,7 +66,7 @@ function normalizeStore(value) {
   return { activeId, threads: clean };
 }
 
-class GrokChatCard extends HTMLElement {
+class AiTaskChatCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -98,7 +98,7 @@ class GrokChatCard extends HTMLElement {
   }
 
   static getConfigElement() {
-    return document.createElement("grok-chat-card-editor");
+    return document.createElement("ai-task-chat-card-editor");
   }
 
   static getStubConfig() {
@@ -1275,7 +1275,7 @@ function stuckText(text) {
   return text || "";
 }
 
-class GrokChatCardEditor extends HTMLElement {
+class AiTaskChatCardEditor extends HTMLElement {
   constructor() {
     super();
     this._config = {};
@@ -1395,19 +1395,58 @@ class GrokChatCardEditor extends HTMLElement {
   }
 }
 
-if (!customElements.get("grok-chat-card")) {
-  customElements.define("grok-chat-card", GrokChatCard);
+const CARD_TAG = "ai-task-chat-card";
+const LEGACY_CARD_TAG = "grok-chat-card";
+const EDITOR_TAG = "ai-task-chat-card-editor";
+const LEGACY_EDITOR_TAG = "grok-chat-card-editor";
+
+if (!customElements.get(CARD_TAG)) {
+  customElements.define(CARD_TAG, AiTaskChatCard);
 }
-if (!customElements.get("grok-chat-card-editor")) {
-  customElements.define("grok-chat-card-editor", GrokChatCardEditor);
+if (!customElements.get(EDITOR_TAG)) {
+  customElements.define(EDITOR_TAG, AiTaskChatCardEditor);
+}
+
+// Deprecated aliases: dashboards that still use `type: custom:grok-chat-card`
+// keep working. They will be removed in 2.0.0.
+let legacyWarned = false;
+function warnLegacyTag(tag) {
+  if (legacyWarned) return;
+  legacyWarned = true;
+  console.warn(
+    `%c AI TASK CHAT CARD %c "${tag}" is deprecated and will be removed in 2.0.0. ` +
+      `Use "custom:${CARD_TAG}" instead.`,
+    "color: white; background: #555; font-weight: bold;",
+    "",
+  );
+}
+
+class LegacyAiTaskChatCard extends AiTaskChatCard {
+  constructor() {
+    super();
+    warnLegacyTag(LEGACY_CARD_TAG);
+  }
+}
+class LegacyAiTaskChatCardEditor extends AiTaskChatCardEditor {
+  constructor() {
+    super();
+    warnLegacyTag(LEGACY_EDITOR_TAG);
+  }
+}
+
+if (!customElements.get(LEGACY_CARD_TAG)) {
+  customElements.define(LEGACY_CARD_TAG, LegacyAiTaskChatCard);
+}
+if (!customElements.get(LEGACY_EDITOR_TAG)) {
+  customElements.define(LEGACY_EDITOR_TAG, LegacyAiTaskChatCardEditor);
 }
 
 window.customCards = window.customCards || [];
-if (!window.customCards.some((c) => c.type === "grok-chat-card")) {
+if (!window.customCards.some((c) => c.type === CARD_TAG)) {
   window.customCards.push({
-    type: "grok-chat-card",
-    name: "Grok Chat Card",
-    description: "Assist-Chat, Imagine und Kamera/Foto über SuperGrok AI Task",
+    type: CARD_TAG,
+    name: "AI Task Chat Card",
+    description: "Assist chat, image generation and camera/photo via an AI Task entity",
     preview: false,
   });
 }
