@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.0] – 2026-12-09
 
 ### Changed
 - Repository renamed from `grok-haus` to `ai-task-chat-card`. The HACS display
