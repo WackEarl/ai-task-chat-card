@@ -1,7 +1,121 @@
+// Interface texts. German when the Home Assistant language starts with "de",
+// English otherwise.
+const STRINGS = {
+  en: {
+    dateLocale: "en-US",
+    newTitle: "New conversation",
+    limit: "Grok only sees the chat for about five minutes.",
+    stop: "Stop",
+    clear: "Clear",
+    message: "Message",
+    messagePlaceholder: "Message…",
+    imagePrompt: "What should the picture show",
+    imagePlaceholder: "What should the picture show…",
+    send: "Send",
+    generate: "Generate",
+    chat: "Chat",
+    image: "Image",
+    camera: "Camera",
+    photo: "Photo",
+    loadFailed: "The history could not be loaded.",
+    saveFailed: "The history could not be saved.",
+    loading: "Loading conversation…",
+    empty: "Nothing in this conversation yet.",
+    confirmDelete: "Confirm",
+    delete: "Delete",
+    threadsFull: "All 50 conversations are in use. Delete one to start a new one.",
+    unknownError: "Unknown error",
+    accountHint: "Subscription or proxy, not an error in the card.",
+    writing: "writing…",
+    generating: "Generating image…",
+    looking: "looking…",
+    cancelled: "Cancelled.",
+    noPipeline: "Pipeline not found.",
+    noAnswer: "(no answer)",
+    needPrompt: "Write a text in the field first.",
+    needTaskInCard: "Set ai_task_entity in the card.",
+    needCameraAndTask: "Set camera_entity and ai_task_entity.",
+    needTask: "Set ai_task_entity.",
+    cameraPrompt: "What is in the picture?",
+    photoPrompt: "Describe the picture.",
+    noImage: "No image in the answer.",
+    uploadForbidden: "Upload works for admins only. Use the camera instead.",
+    uploadFailed: (status) => `Upload ${status}. Create the folder /media/grok-haus or use the camera only.`,
+    editorTitle: "Title",
+    editorCamera: "Camera",
+    choose: "choose",
+    none: "none",
+    preferred: "Preferred",
+    lastUsed: "Last used",
+  },
+  de: {
+    dateLocale: "de-DE",
+    newTitle: "Neues Gespräch",
+    limit: "Grok sieht den Chat nur etwa fünf Minuten.",
+    stop: "Stopp",
+    clear: "Leeren",
+    message: "Nachricht",
+    messagePlaceholder: "Nachricht…",
+    imagePrompt: "Was soll zu sehen sein",
+    imagePlaceholder: "Was soll zu sehen sein…",
+    send: "Senden",
+    generate: "Erzeugen",
+    chat: "Chat",
+    image: "Bild",
+    camera: "Kamera",
+    photo: "Foto",
+    loadFailed: "Verlauf konnte nicht geladen werden.",
+    saveFailed: "Verlauf konnte nicht gespeichert werden.",
+    loading: "Gespräch wird geladen…",
+    empty: "Noch nichts in diesem Gespräch.",
+    confirmDelete: "Wirklich",
+    delete: "Löschen",
+    threadsFull: "50 Gespräche sind voll. Eins löschen, dann geht neu.",
+    unknownError: "Unbekannter Fehler",
+    accountHint: "Abo oder Proxy, kein Fehler in der Karte.",
+    writing: "schreibt…",
+    generating: "Bild wird erzeugt…",
+    looking: "schaut…",
+    cancelled: "Abgebrochen.",
+    noPipeline: "Pipeline nicht gefunden.",
+    noAnswer: "(keine Antwort)",
+    needPrompt: "Erst einen Text ins Feld schreiben.",
+    needTaskInCard: "ai_task_entity in der Karte setzen.",
+    needCameraAndTask: "camera_entity und ai_task_entity setzen.",
+    needTask: "ai_task_entity setzen.",
+    cameraPrompt: "Was ist auf dem Bild? Auf Deutsch.",
+    photoPrompt: "Beschreibe das Bild auf Deutsch.",
+    noImage: "Kein Bild in der Antwort.",
+    uploadForbidden: "Upload nur als Admin. Sonst die Kamera nehmen.",
+    uploadFailed: (status) => `Upload ${status}. Ordner /media/grok-haus anlegen oder nur Kamera nutzen.`,
+    editorTitle: "Titel",
+    editorCamera: "Kamera",
+    choose: "wählen",
+    none: "keine",
+    preferred: "Bevorzugt",
+    lastUsed: "Zuletzt benutzt",
+  },
+};
+
+function stringsFor(hass) {
+  const language = String(hass?.locale?.language || hass?.language || "");
+  return language.startsWith("de") ? STRINGS.de : STRINGS.en;
+}
+
+// Saved histories keep the default title and status texts of the language they
+// were written in, so both languages count.
+function isUntitled(title) {
+  return !title || Object.values(STRINGS).some((t) => t.newTitle === title);
+}
+
+function isStatusText(text) {
+  return Object.values(STRINGS).some((t) => [t.writing, t.generating, t.looking].includes(text));
+}
+
+const HAUS_NEW_TITLE = STRINGS.en.newTitle;
 const HAUS_MEMORY_MS = 4 * 60 * 1000;
 const HAUS_MAX_MESSAGES = 200;
 const HAUS_MAX_THREADS = 50;
-const HAUS_NEW_TITLE = "Neues Gespräch";
 const HAUS_MEDIA = "media-source://media_source/local/grok-haus";
 
 function hausId() {
@@ -23,10 +137,10 @@ function liveConversationId(id, touchedAt, now) {
   return id;
 }
 
-function blankThread() {
+function blankThread(title = HAUS_NEW_TITLE) {
   return {
     id: hausId(),
-    title: HAUS_NEW_TITLE,
+    title,
     conversationId: null,
     touchedAt: 0,
     updated: Date.now(),
@@ -45,13 +159,13 @@ function slimMessage(m, i) {
   };
 }
 
-function normalizeStore(value) {
+function normalizeStore(value, newTitle = HAUS_NEW_TITLE) {
   const threads = Array.isArray(value?.threads) ? value.threads : [];
   const clean = threads
     .filter((t) => t && t.id)
     .map((t) => ({
       id: String(t.id),
-      title: t.title || HAUS_NEW_TITLE,
+      title: t.title || newTitle,
       conversationId: t.conversationId || null,
       touchedAt: t.touchedAt || 0,
       updated: t.updated || 0,
@@ -135,9 +249,23 @@ class AiTaskChatCard extends HTMLElement {
     }
   }
 
+  get _t() {
+    return stringsFor(this._hass);
+  }
+
+  _titleOf(thread) {
+    return isUntitled(thread?.title) ? this._t.newTitle : thread.title;
+  }
+
   set hass(hass) {
+    const before = this._t;
     this._hass = hass;
-    if (!this._rootBuilt) this._render();
+    if (!this._rootBuilt) {
+      this._render();
+    } else if (before !== this._t) {
+      this._paint();
+      if (this._listOpen && this._store) this._fillList();
+    }
     if (!this._loaded && this._configReady) {
       this._loaded = true;
       this._boot();
@@ -191,7 +319,10 @@ class AiTaskChatCard extends HTMLElement {
   }
 
   _storeValue(data) {
-    return normalizeStore(data && Object.prototype.hasOwnProperty.call(data, "value") ? data.value : data);
+    return normalizeStore(
+      data && Object.prototype.hasOwnProperty.call(data, "value") ? data.value : data,
+      this._t.newTitle,
+    );
   }
 
   async _boot() {
@@ -225,7 +356,7 @@ class AiTaskChatCard extends HTMLElement {
     try {
       let dirty = false;
       if (!store.threads.length) {
-        const thread = blankThread();
+        const thread = blankThread(this._t.newTitle);
         store = { activeId: thread.id, threads: [thread] };
         dirty = !failed;
       }
@@ -237,7 +368,7 @@ class AiTaskChatCard extends HTMLElement {
       if (failed) this._retryAfter = Date.now() + 8000;
     } catch (_) {
       if (gen !== this._loadGen) return;
-      const thread = blankThread();
+      const thread = blankThread(this._t.newTitle);
       this._store = { activeId: thread.id, threads: [thread] };
       this._storeTrusted = false;
       this._ready = true;
@@ -286,11 +417,11 @@ class AiTaskChatCard extends HTMLElement {
     if (!this._store || !this._thread) return;
     let thread = this._store.threads.find((item) => item.id === this._thread.id);
     if (!thread) {
-      thread = blankThread();
+      thread = blankThread(this._t.newTitle);
       thread.id = this._thread.id;
       this._store.threads.unshift(thread);
     }
-    thread.title = this._thread.title || HAUS_NEW_TITLE;
+    thread.title = this._thread.title || this._t.newTitle;
     thread.conversationId = this._conversationId || null;
     thread.touchedAt = this._touchedAt || 0;
     thread.updated = Date.now();
@@ -312,7 +443,7 @@ class AiTaskChatCard extends HTMLElement {
       return {
         ...slim,
         pending: false,
-        text: slim.role === "user" ? slim.text : stuckText(slim.text),
+        text: slim.role === "user" ? slim.text : stuckText(slim.text, this._t),
       };
     });
     this._seq = messages.reduce((max, m) => Math.max(max, m.seq || 0), 0);
@@ -347,7 +478,7 @@ class AiTaskChatCard extends HTMLElement {
       activeId: this._store.activeId,
       threads: this._store.threads.map((thread) => ({
         id: thread.id,
-        title: thread.title || HAUS_NEW_TITLE,
+        title: thread.title || this._t.newTitle,
         conversationId: thread.conversationId || null,
         touchedAt: thread.touchedAt || 0,
         updated: thread.updated || 0,
@@ -379,8 +510,8 @@ class AiTaskChatCard extends HTMLElement {
     const next = !err
       ? ""
       : err.load
-        ? "Verlauf konnte nicht geladen werden."
-        : "Verlauf konnte nicht gespeichert werden.";
+        ? "loadFailed"
+        : "saveFailed";
     if (next === this._saveFlag) return;
     this._saveFlag = next;
     this._paintFlag();
@@ -390,13 +521,13 @@ class AiTaskChatCard extends HTMLElement {
     const el = this.shadowRoot && this.shadowRoot.getElementById("saveflag");
     if (!el) return;
     el.hidden = !this._saveFlag;
-    el.textContent = this._saveFlag || "";
+    el.textContent = this._saveFlag ? this._t[this._saveFlag] : "";
   }
 
   _render() {
     if (!this.shadowRoot) return;
     this._rootBuilt = true;
-    const camBtn = this._config.camera_entity ? `<button type="button" id="cam">Kamera</button>` : "";
+    const camBtn = this._config.camera_entity ? `<button type="button" id="cam"></button>` : "";
     this.shadowRoot.innerHTML = `
       <style>
         :host { display: block; color: var(--primary-text-color); }
@@ -530,11 +661,11 @@ class AiTaskChatCard extends HTMLElement {
           <div class="titles">
             <span id="cardtitle"></span>
             <button type="button" id="threads" class="ghost"></button>
-            <span class="limit" id="limit">Grok sieht den Chat nur etwa fünf Minuten.</span>
+            <span class="limit" id="limit"></span>
           </div>
           <span class="actions">
-            <button type="button" id="stop" hidden>Stopp</button>
-            <button type="button" id="clear">Leeren</button>
+            <button type="button" id="stop" hidden></button>
+            <button type="button" id="clear"></button>
           </span>
         </header>
         <p id="saveflag" hidden></p>
@@ -543,14 +674,14 @@ class AiTaskChatCard extends HTMLElement {
         <footer>
           <div class="dock">
             <div class="field">
-              <input type="text" id="q" placeholder="Nachricht…" aria-label="Nachricht" autocomplete="off">
-              <button type="button" id="send" class="primary">Senden</button>
+              <input type="text" id="q" autocomplete="off">
+              <button type="button" id="send" class="primary"></button>
             </div>
             <div class="dockbar">
-              <button type="button" id="mode-chat" class="mode on">Chat</button>
-              <button type="button" id="mode-bild" class="mode">Bild</button>
+              <button type="button" id="mode-chat" class="mode on"></button>
+              <button type="button" id="mode-bild" class="mode"></button>
               ${camBtn}
-              <label class="filebtn">Foto<input type="file" id="file" accept="image/*"></label>
+              <label class="filebtn"><span id="photolabel"></span><input type="file" id="file" accept="image/*"></label>
             </div>
           </div>
         </footer>
@@ -614,23 +745,35 @@ class AiTaskChatCard extends HTMLElement {
   _paint() {
     const cardTitle = this.shadowRoot && this.shadowRoot.getElementById("cardtitle");
     if (cardTitle) cardTitle.textContent = this._config.title || "Grok";
+    const t = this._t;
+    for (const [id, text] of [
+      ["stop", t.stop],
+      ["clear", t.clear],
+      ["mode-chat", t.chat],
+      ["mode-bild", t.image],
+      ["cam", t.camera],
+      ["photolabel", t.photo],
+    ]) {
+      const el = this.shadowRoot && this.shadowRoot.getElementById(id);
+      if (el) el.textContent = text;
+    }
     const title = this.shadowRoot && this.shadowRoot.getElementById("threads");
     if (title) {
       title.hidden = !this._ready;
-      title.textContent = this._thread?.title || HAUS_NEW_TITLE;
+      title.textContent = this._titleOf(this._thread);
     }
     this._paintFlag();
     const limit = this.shadowRoot && this.shadowRoot.getElementById("limit");
-    if (limit) limit.textContent = "Grok sieht den Chat nur etwa fünf Minuten.";
+    if (limit) limit.textContent = t.limit;
     if (this._listEl) this._listEl.hidden = !this._listOpen;
     if (!this._msgsEl) return;
     const follow = this._followEnd !== false;
     let rows = this._messages;
     if (!this._ready && !rows.length) {
-      rows = [{ role: "assistant", text: "Gespräch wird geladen…", pending: true }];
+      rows = [{ role: "assistant", text: t.loading, pending: true }];
     }
     if (!rows.length) {
-      this._msgsEl.innerHTML = `<p class="empty">Noch nichts in diesem Gespräch.</p>`;
+      this._msgsEl.innerHTML = `<p class="empty">${t.empty}</p>`;
     } else {
     this._msgsEl.innerHTML = rows
       .map((m) => {
@@ -661,10 +804,10 @@ class AiTaskChatCard extends HTMLElement {
       el.classList.toggle("disabled", locked || this._busy);
     });
     if (this._input) this._input.disabled = locked;
-    if (this._input) this._input.placeholder = this._compose === "bild" ? "Was soll zu sehen sein…" : "Nachricht…";
-    if (this._input) this._input.setAttribute("aria-label", this._compose === "bild" ? "Was soll zu sehen sein" : "Nachricht");
+    if (this._input) this._input.placeholder = this._compose === "bild" ? t.imagePlaceholder : t.messagePlaceholder;
+    if (this._input) this._input.setAttribute("aria-label", this._compose === "bild" ? t.imagePrompt : t.message);
     const send = this.shadowRoot.getElementById("send");
-    if (send) send.textContent = this._compose === "bild" ? "Erzeugen" : "Senden";
+    if (send) send.textContent = this._compose === "bild" ? t.generate : t.send;
     const chatMode = this.shadowRoot.getElementById("mode-chat");
     const bildMode = this.shadowRoot.getElementById("mode-bild");
     if (chatMode) chatMode.classList.toggle("on", this._compose !== "bild");
@@ -686,7 +829,7 @@ class AiTaskChatCard extends HTMLElement {
     this._listEl.replaceChildren();
     const fresh = document.createElement("button");
     fresh.type = "button";
-    fresh.textContent = "Neues Gespräch";
+    fresh.textContent = this._t.newTitle;
     fresh.onclick = () => this._newThread(threads.length);
     this._listEl.appendChild(fresh);
     for (const thread of threads) {
@@ -695,12 +838,12 @@ class AiTaskChatCard extends HTMLElement {
       const pick = document.createElement("button");
       pick.type = "button";
       pick.className = "pick";
-      const when = thread.updated ? new Date(thread.updated).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-      pick.textContent = when ? `${thread.title || HAUS_NEW_TITLE} · ${when}` : thread.title || HAUS_NEW_TITLE;
+      const when = thread.updated ? new Date(thread.updated).toLocaleString(this._t.dateLocale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+      pick.textContent = when ? `${this._titleOf(thread)} · ${when}` : this._titleOf(thread);
       pick.onclick = () => this._switchThread(thread.id);
       const del = document.createElement("button");
       del.type = "button";
-      del.textContent = this._armDelete === thread.id ? "Wirklich" : "Löschen";
+      del.textContent = this._armDelete === thread.id ? this._t.confirmDelete : this._t.delete;
       del.onclick = () => this._deleteThread(thread.id);
       row.append(pick, del);
       this._listEl.appendChild(row);
@@ -711,13 +854,13 @@ class AiTaskChatCard extends HTMLElement {
     const total = count == null ? this._threads().length : count;
     if (total >= HAUS_MAX_THREADS) {
       this._listOpen = false;
-      this._push("assistant", "50 Gespräche sind voll. Eins löschen, dann geht neu.", { error: true });
+      this._push("assistant", this._t.threadsFull, { error: true });
       return;
     }
     this._epochUi += 1;
     this._stop();
     this._syncThread();
-    const thread = blankThread();
+    const thread = blankThread(this._t.newTitle);
     this._store.threads.unshift(thread);
     this._listOpen = false;
     this._showMemory(thread);
@@ -765,7 +908,7 @@ class AiTaskChatCard extends HTMLElement {
       this._fillList();
       return;
     }
-    const next = this._threads()[0] || blankThread();
+    const next = this._threads()[0] || blankThread(this._t.newTitle);
     if (!this._store.threads.some((item) => item.id === next.id)) this._store.threads.unshift(next);
     this._listOpen = false;
     this._showMemory(next);
@@ -781,7 +924,7 @@ class AiTaskChatCard extends HTMLElement {
     this._conversationId = null;
     this._touchedAt = 0;
     if (this._thread && this._thread.id === threadId) {
-      this._thread.title = HAUS_NEW_TITLE;
+      this._thread.title = this._t.newTitle;
       this._thread.conversationId = null;
       this._thread.touchedAt = 0;
     }
@@ -803,7 +946,7 @@ class AiTaskChatCard extends HTMLElement {
     if (this._messages.length > HAUS_MAX_MESSAGES) {
       this._dropBlobs(this._messages.splice(0, this._messages.length - HAUS_MAX_MESSAGES));
     }
-    if (role === "user" && this._thread && this._thread.title === HAUS_NEW_TITLE && text) {
+    if (role === "user" && this._thread && isUntitled(this._thread.title) && text) {
       this._thread.title = hausTitle(text);
     }
     this._save();
@@ -843,9 +986,9 @@ class AiTaskChatCard extends HTMLElement {
   }
 
   _explain(err) {
-    const msg = String(err?.message || err?.code || err || "Unbekannter Fehler");
+    const msg = String(err?.message || err?.code || err || this._t.unknownError);
     if (/\b(402|403)\b|payment|forbidden|unauthorized/i.test(msg)) {
-      return `${msg} — Abo oder Proxy, kein Fehler in der Karte.`;
+      return `${msg} — ${this._t.accountHint}`;
     }
     return msg;
   }
@@ -872,9 +1015,9 @@ class AiTaskChatCard extends HTMLElement {
     const last = this._messages[this._messages.length - 1];
     if (last && last.pending) {
       last.pending = false;
-      const kept = last.text && last.text !== "schreibt…" && last.text !== "Bild wird erzeugt…" && last.text !== "schaut…";
+      const kept = last.text && !isStatusText(last.text);
       if (!kept) {
-        last.text = "Abgebrochen.";
+        last.text = this._t.cancelled;
         last.error = true;
         last.image = undefined;
       }
@@ -924,7 +1067,7 @@ class AiTaskChatCard extends HTMLElement {
     const threadId = this._thread?.id;
     const conv = liveConversationId(this._conversationId, this._touchedAt, Date.now());
     this._busy = true;
-    const idx = this._push("assistant", "schreibt…", { pending: true });
+    const idx = this._push("assistant", this._t.writing, { pending: true });
     let reply = "";
     let cid = "";
     try {
@@ -994,12 +1137,12 @@ class AiTaskChatCard extends HTMLElement {
             }
             this._pendingUnsub = unsub;
           },
-          (err) => finish(err instanceof Error ? err : new Error(err?.message || "Pipeline nicht gefunden.")),
+          (err) => finish(err instanceof Error ? err : new Error(err?.message || this._t.noPipeline)),
         );
       });
       if (!this._sameRun(token, threadId)) return;
       this._rememberConversation(cid, threadId);
-      this._setMsg(idx, { text: reply || "(keine Antwort)", pending: false }, false, token, threadId);
+      this._setMsg(idx, { text: reply || this._t.noAnswer, pending: false }, false, token, threadId);
     } catch (err) {
       if (!this._sameRun(token, threadId)) return;
       this._setMsg(idx, { text: this._explain(err), pending: false, error: true }, false, token, threadId);
@@ -1114,12 +1257,12 @@ class AiTaskChatCard extends HTMLElement {
   async _imagine() {
     const prompt = (this._input?.value || "").trim();
     if (!prompt) {
-      this._push("assistant", "Erst einen Text ins Feld schreiben.", { error: true });
+      this._push("assistant", this._t.needPrompt, { error: true });
       return;
     }
     const entity = this._taskEntity();
     if (!entity) {
-      this._push("assistant", "ai_task_entity in der Karte setzen.", { error: true });
+      this._push("assistant", this._t.needTaskInCard, { error: true });
       return;
     }
     if (!this._hass || this._busy || !this._ready) return;
@@ -1129,7 +1272,7 @@ class AiTaskChatCard extends HTMLElement {
     const token = ++this._runToken;
     const threadId = this._thread?.id;
     this._busy = true;
-    const idx = this._push("assistant", "Bild wird erzeugt…", { pending: true });
+    const idx = this._push("assistant", this._t.generating, { pending: true });
     try {
       const res = await this._call("ai_task", "generate_image", {
         task_name: "grok chat imagine",
@@ -1141,7 +1284,7 @@ class AiTaskChatCard extends HTMLElement {
       const ref = this._walk(body) || this._walk(res);
       const image = await this._displayUrl(ref);
       if (!this._sameRun(token, threadId)) return;
-      const note = image ? "" : "Kein Bild in der Antwort.";
+      const note = image ? "" : this._t.noImage;
       this._setMsg(
         idx,
         { text: note, image: image || undefined, mediaId: ref?.mediaId || undefined, pending: false, error: !image },
@@ -1164,11 +1307,11 @@ class AiTaskChatCard extends HTMLElement {
     const cam = this._config.camera_entity;
     const entity = this._taskEntity();
     if (!cam || !entity) {
-      this._push("assistant", "camera_entity und ai_task_entity setzen.", { error: true });
+      this._push("assistant", this._t.needCameraAndTask, { error: true });
       return;
     }
     if (!this._ready || this._busy) return;
-    const q = (this._input?.value || "").trim() || "Was ist auf dem Bild? Auf Deutsch.";
+    const q = (this._input?.value || "").trim() || this._t.cameraPrompt;
     this._followEnd = true;
     this._input.value = "";
     this._push("user", q);
@@ -1185,7 +1328,7 @@ class AiTaskChatCard extends HTMLElement {
     if (!file || !this._hass || this._busy || !this._ready) return;
     const entity = this._taskEntity();
     if (!entity) {
-      this._push("assistant", "ai_task_entity setzen.", { error: true });
+      this._push("assistant", this._t.needTask, { error: true });
       return;
     }
     this._push("user", file.name);
@@ -1208,13 +1351,13 @@ class AiTaskChatCard extends HTMLElement {
       });
       if (!this._sameRun(token, threadId)) return;
       if (!resp.ok) {
-        if (resp.status === 401 || resp.status === 403) throw new Error("Upload nur als Admin. Sonst die Kamera nehmen.");
-        throw new Error(`Upload ${resp.status}. Ordner /media/grok-haus anlegen oder nur Kamera nutzen.`);
+        if (resp.status === 401 || resp.status === 403) throw new Error(this._t.uploadForbidden);
+        throw new Error(this._t.uploadFailed(resp.status));
       }
       const data = await resp.json();
       if (!this._sameRun(token, threadId)) return;
       const mid = data.media_content_id || `${HAUS_MEDIA}/${file.name}`;
-      const q = (this._input?.value || "").trim() || "Beschreibe das Bild auf Deutsch.";
+      const q = (this._input?.value || "").trim() || this._t.photoPrompt;
       this._input.value = "";
       started = true;
       await this._analyze({
@@ -1241,7 +1384,7 @@ class AiTaskChatCard extends HTMLElement {
     const token = ++this._runToken;
     const threadId = this._thread?.id;
     this._busy = true;
-    const idx = this._push("assistant", "schaut…", { pending: true });
+    const idx = this._push("assistant", this._t.looking, { pending: true });
     try {
       const res = await this._call("ai_task", "generate_data", {
         task_name: "grok chat vision",
@@ -1257,7 +1400,7 @@ class AiTaskChatCard extends HTMLElement {
         data?.text ||
         data?.response ||
         (data && typeof data === "object" ? JSON.stringify(data, null, 2) : "") ||
-        "(keine Antwort)";
+        this._t.noAnswer;
       this._setMsg(idx, { text, pending: false }, false, token, threadId);
     } catch (err) {
       if (!this._sameRun(token, threadId)) return;
@@ -1271,8 +1414,8 @@ class AiTaskChatCard extends HTMLElement {
   }
 }
 
-function stuckText(text) {
-  if (text === "schreibt…" || text === "Bild wird erzeugt…" || text === "schaut…") return "Abgebrochen.";
+function stuckText(text, t) {
+  if (isStatusText(text)) return t.cancelled;
   return text || "";
 }
 
@@ -1321,12 +1464,13 @@ class AiTaskChatCardEditor extends HTMLElement {
 
   _build() {
     this._built = true;
+    const t = stringsFor(this._hass);
     this.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;padding:8px 0">
-        <label>Titel<br><input id="title" style="width:100%"></label>
+        <label>${t.editorTitle}<br><input id="title" style="width:100%"></label>
         <label>Pipeline<br><select id="pipeline" style="width:100%"></select></label>
         <label>AI Task<br><select id="task" style="width:100%"></select></label>
-        <label>Kamera<br><select id="camera" style="width:100%"></select></label>
+        <label>${t.editorCamera}<br><select id="camera" style="width:100%"></select></label>
       </div>
     `;
     this.querySelector("#title").value = this._config.title || "Grok";
@@ -1371,15 +1515,15 @@ class AiTaskChatCardEditor extends HTMLElement {
     const sig = `${tasks.map((t) => t.value).join(",")}|${cams.map((c) => c.value).join(",")}`;
     if (sig === this._entitySig) return;
     this._entitySig = sig;
-    this._options(this.querySelector("#task"), tasks, this._config.ai_task_entity, "wählen");
-    this._options(this.querySelector("#camera"), cams, this._config.camera_entity || "", "keine");
+    this._options(this.querySelector("#task"), tasks, this._config.ai_task_entity, stringsFor(this._hass).choose);
+    this._options(this.querySelector("#camera"), cams, this._config.camera_entity || "", stringsFor(this._hass).none);
   }
 
   async _loadPipelines() {
     const select = this.querySelector("#pipeline");
     const base = [
-      { value: "preferred", label: "Bevorzugt" },
-      { value: "last_used", label: "Zuletzt benutzt" },
+      { value: "preferred", label: stringsFor(this._hass).preferred },
+      { value: "last_used", label: stringsFor(this._hass).lastUsed },
     ];
     this._options(select, base, this._config.pipeline_id || "preferred");
     try {
