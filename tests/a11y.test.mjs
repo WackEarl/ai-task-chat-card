@@ -122,16 +122,16 @@ test("the message input has an explicit aria-label that follows the compose mode
       const input = document.querySelector("ai-task-chat-card").shadowRoot.getElementById("q");
       return input.getAttribute("aria-label");
     });
-  assert.equal(await read(), "Nachricht");
+  assert.equal(await read(), "Message");
   await page.evaluate(() => {
     const el = document.querySelector("ai-task-chat-card");
     el._busy = false;
     el._setCompose("bild");
   });
-  assert.equal(await read(), "Was soll zu sehen sein");
+  assert.equal(await read(), "What should the picture show");
   await page.evaluate(() => {
     document.querySelector("ai-task-chat-card")._setCompose("chat");
   });
-  assert.equal(await read(), "Nachricht");
+  assert.equal(await read(), "Message");
   await page.close();
 });

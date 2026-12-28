@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- The card and its editor are in English by default and in German when the
+  Home Assistant language is German, including the default prompts for camera
+  and photo. The English prompts do not ask for a particular answer language.
+- Saved histories are not rewritten. The default title of either language still
+  counts as unnamed.
+
 ## [1.1.1] – 2026-12-09
 
 ### Fixed
